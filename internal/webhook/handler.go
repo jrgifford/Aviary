@@ -632,8 +632,8 @@ func processPDFForUser(jobID string, form map[string]string, userID uuid.UUID) (
 			epubPath := strings.TrimSuffix(localPath, ext) + ".epub"
 
 			epubOptions := converter.EPUBOptions{
-				Title:   title,
-				Author:  htmlContent.Byline,
+				Title:    title,
+				Author:   htmlContent.Byline,
 				Language: "en",
 			}
 
@@ -754,13 +754,17 @@ func processPDFForUser(jobID string, form map[string]string, userID uuid.UUID) (
 		today := time.Now()
 		month, day := today.Format("January"), today.Day()
 
+		ext := filepath.Ext(localPath)
+		if ext == "" {
+			ext = ".pdf"
+		}
 		var newFilename string
 		if prefix != "" {
 			manager.Logf("🔄 Renaming file for managed workflow with prefix: %s", prefix)
-			newFilename = fmt.Sprintf("%s %s %d.pdf", prefix, month, day)
+			newFilename = fmt.Sprintf("%s %s %d%s", prefix, month, day, ext)
 		} else {
 			manager.Logf("🔄 Renaming file for managed workflow (no prefix)")
-			newFilename = fmt.Sprintf("%s %d.pdf", month, day)
+			newFilename = fmt.Sprintf("%s %d%s", month, day, ext)
 		}
 
 		// Create renamed file in same directory as original
@@ -1053,7 +1057,6 @@ func isContentTypeMatch(claimed, detected string) bool {
 		return strings.HasPrefix(detected, claimed) || strings.HasPrefix(claimed, detected)
 	}
 }
-
 
 // min returns the minimum of two integers
 func min(a, b int) int {

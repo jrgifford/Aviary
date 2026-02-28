@@ -85,9 +85,17 @@ func RenameStorageNoYear(ctx context.Context, srcKey, prefix string, userID uuid
 	today := time.Now()
 	month, day := today.Format("January"), today.Day()
 
-	filename := fmt.Sprintf("%s %s %d.pdf", prefix, month, day)
+	// Preserve the original file extension (e.g. .epub)
+	parts := strings.Split(srcKey, "/")
+	srcFilename := parts[len(parts)-1]
+	ext := filepath.Ext(srcFilename)
+	if ext == "" {
+		ext = ".pdf"
+	}
+
+	filename := fmt.Sprintf("%s %s %d%s", prefix, month, day, ext)
 	if prefix == "" {
-		filename = fmt.Sprintf("%s %d.pdf", month, day)
+		filename = fmt.Sprintf("%s %d%s", month, day, ext)
 	}
 
 	// Generate destination key
@@ -110,8 +118,12 @@ func AppendYearStorage(ctx context.Context, noYearKey string, userID uuid.UUID) 
 	// Extract filename from storage key
 	parts := strings.Split(noYearKey, "/")
 	filename := parts[len(parts)-1]
-	base := strings.TrimSuffix(filename, ".pdf")
-	newFilename := fmt.Sprintf("%s %d.pdf", base, year)
+	ext := filepath.Ext(filename)
+	if ext == "" {
+		ext = ".pdf"
+	}
+	base := strings.TrimSuffix(filename, ext)
+	newFilename := fmt.Sprintf("%s %d%s", base, year, ext)
 
 	// Extract prefix from storage key structure
 	var prefix string
@@ -244,8 +256,14 @@ func RenameAndUpload(storageKey, prefix, rmDir string, user *database.User, requ
 		return "", err
 	}
 
-	// Create temp file for rmapi upload
-	tempFile, err := ioutil.TempFile("", "aviary-rmapi-*.pdf")
+	// Create temp file for rmapi upload, preserving original extension
+	noYearParts := strings.Split(noYearKey, "/")
+	noYearFilenameForExt := noYearParts[len(noYearParts)-1]
+	storageExt := filepath.Ext(noYearFilenameForExt)
+	if storageExt == "" {
+		storageExt = ".pdf"
+	}
+	tempFile, err := ioutil.TempFile("", "aviary-rmapi-*"+storageExt)
 	if err != nil {
 		return "", fmt.Errorf("failed to create temp file: %w", err)
 	}
